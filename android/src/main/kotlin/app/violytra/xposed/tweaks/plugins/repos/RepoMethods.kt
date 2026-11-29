@@ -110,7 +110,8 @@ val pluginRepos by tweak {
         }
         emitRepoState(url, RepoState.Ready)
 
-        val repo = RepoStore.list().first { it.url == url }
+        val repo = RepoStore.list().firstOrNull { it.url == url }
+            ?: throw PluginSystemError(PluginErrorCodes.NOT_FOUND, "Unknown repository: '$url'")
         mapOf(
             "url" to url,
             "enabled" to repo.enabled,

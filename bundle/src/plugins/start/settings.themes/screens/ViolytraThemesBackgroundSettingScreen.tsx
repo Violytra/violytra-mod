@@ -19,14 +19,7 @@ const {
 	Text,
 } = Design
 
-const {
-	store: {
-		themesStore,
-		themeBackgroundOf,
-		setBackgroundSettings,
-		importBackgroundImage,
-	},
-} = themesInternal
+const store = () => themesInternal.store
 
 const styles = StyleSheet.create({
 	content: {
@@ -51,8 +44,8 @@ interface Props {
 export default function ViolytraThemesBackgroundSettingScreen({
 	navigation,
 }: Props) {
-	const theme = useStore(themesStore, themeBackgroundOf)
-	const settings = useStore(themesStore, s => s.selected.background)
+	const theme = useStore(store().themesStore, store().themeBackgroundOf)
+	const settings = useStore(store().themesStore, s => s.selected.background)
 	const source = settings?.source ?? 'theme'
 	// The theme's values suit its own image only
 	const base = source === 'theme' ? theme : undefined
@@ -62,7 +55,7 @@ export default function ViolytraThemesBackgroundSettingScreen({
 	}, [navigation])
 
 	const update = (patch: Partial<BackgroundSettings>) =>
-		setBackgroundSettings({ source, ...settings, ...patch }).catch(
+		store().setBackgroundSettings({ source, ...settings, ...patch }).catch(
 			showErrorToast,
 		)
 
@@ -85,8 +78,8 @@ export default function ViolytraThemesBackgroundSettingScreen({
 			throw e
 		}
 
-		const path = await importBackgroundImage(picked.path)
-		await setBackgroundSettings({ ...settings, source: 'custom', path })
+		const path = await store().importBackgroundImage(picked.path)
+		await store().setBackgroundSettings({ ...settings, source: 'custom', path })
 	}
 
 	const onPickImage = () => {
@@ -166,7 +159,7 @@ export default function ViolytraThemesBackgroundSettingScreen({
 						<Button
 							variant="secondary"
 							text="Reset"
-							onPress={() => setBackgroundSettings(null).catch(showErrorToast)}
+							onPress={() => store().setBackgroundSettings(null).catch(showErrorToast)}
 						/>
 						<Text variant="text-sm/medium" color="text-muted">
 							Follow your color theme's background again.

@@ -282,9 +282,17 @@ object PluginStatesStore {
                 ?: PRIMARY_SLOT
 
             // Consumed before any plugin loads, so a boot crash can't trap the user in it.
-            oneShotSlotId = readSlotId(paths, paths.nextSlotFile)?.also {
+            oneShotSlotId = readSlotId(paths, paths.nextSlotFile)?.let { id ->
+                val supported = runCatching { requireValidSlotId(id) }.isSuccess &&
+                    (!isInternalSlotId(id) || id == ":defaults")
                 runCatching { paths.fs.delete(paths.nextSlotFile) }
-                log.i("Booting one-shot into slot '$it'")
+                if (supported) {
+                    log.i("Booting one-shot into slot '$id'")
+                    id
+                } else {
+                    log.w("Ignoring invalid one-shot slot '$id'")
+                    null
+                }
             }
 
             bootSlotId = oneShotSlotId ?: activeSlotId

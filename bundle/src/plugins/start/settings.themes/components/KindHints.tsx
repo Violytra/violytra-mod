@@ -9,9 +9,7 @@ import { themesInternal } from '..'
 import { BoldFontFamilies } from './Previews'
 import type { ActiveOption } from '../utils/kinds'
 
-const {
-	store: { previewFontFamilyOf, previewIconsOf },
-} = themesInternal
+const store = () => themesInternal.store
 
 const { Stack, createStyles } = Design
 
@@ -52,7 +50,7 @@ export function IconHints({ source }: { source?: ActiveOption['source'] }) {
 		if (!plugin) return DiscordIcons
 
 		try {
-			return previewIconsOf(plugin, group!, id!, HintCount).map(([, path]) => ({
+			return store().previewIconsOf(plugin, group!, id!, HintCount).map(([, path]) => ({
 				uri: `file://${path}`,
 			}))
 		} catch {
@@ -79,8 +77,8 @@ export function useHintFontFamily(source?: ActiveOption['source']) {
 
 		try {
 			return (
-				previewFontFamilyOf(plugin, group!, id!, BoldFontFamilies) ??
-				previewFontFamilyOf(plugin, group!, id!)
+				store().previewFontFamilyOf(plugin, group!, id!, BoldFontFamilies) ??
+				store().previewFontFamilyOf(plugin, group!, id!)
 			)
 		} catch {
 			// Pack unavailable or native module inactive
