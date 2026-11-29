@@ -17,8 +17,8 @@ android {
         applicationId = "app.violytra.xposed"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 10308
-        versionName = "1.3.8"
+        versionCode = 10309
+        versionName = "1.3.9"
     }
 
     sourceSets {
