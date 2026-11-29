@@ -213,6 +213,8 @@ jobs:
     needs: build-ipa
     permissions:
       contents: write
+    env:
+      WORKFLOW_DISPATCH_TOKEN: ${{ secrets.WORKFLOW_DISPATCH_TOKEN }}
 
     steps:
       - name: Checkout code
@@ -263,9 +265,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Update apt repo
+        if: ${{ env.WORKFLOW_DISPATCH_TOKEN != '' }}
         uses: actions/github-script@v7
         with:
-          github-token: ${{ secrets.WORKFLOW_DISPATCH_TOKEN }}
+          github-token: ${{ env.WORKFLOW_DISPATCH_TOKEN }}
           script: |
             const assets = JSON.parse('${{ steps.create_release.outputs.assets }}');
             const debAsset = assets.find(asset => asset.name === '${{ env.ROOTLESS_DEB_FILE_NAME }}');
@@ -276,7 +279,7 @@ jobs:
             }
 
             await github.rest.repos.createDispatchEvent({
-              owner: 'castdrian',
+              owner: 'Violytra',
               repo: 'apt-repo',
               event_type: 'package-update',
               client_payload: {
