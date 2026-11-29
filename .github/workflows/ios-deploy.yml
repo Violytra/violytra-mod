@@ -266,6 +266,8 @@ jobs:
 
       - name: Update apt repo
         if: ${{ env.WORKFLOW_DISPATCH_TOKEN != '' }}
+        env:
+          WORKFLOW_DISPATCH_TOKEN: ${{ secrets.WORKFLOW_DISPATCH_TOKEN }}
         uses: actions/github-script@v7
         with:
           github-token: ${{ env.WORKFLOW_DISPATCH_TOKEN }}
