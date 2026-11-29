@@ -6,9 +6,7 @@ import { themesInternal } from '..'
 import type { FontRole } from '@violytra/themes-api/types'
 import type { OptionEntry, Section } from './kinds'
 
-const {
-	store: { themesStore, fontRoleOf, selectFontFamily },
-} = themesInternal
+const store = () => themesInternal.store
 
 interface FontFamilyEntry {
 	family: string
@@ -20,8 +18,8 @@ interface FontFamilyEntry {
 
 /** Resolves font families supplied by registered packs, grouped by role. Only provided families can be picked. */
 export function useFontFamilies() {
-	const groups = useStore(themesStore, s => s.groups)
-	const families = useStore(themesStore, s => s.selected.fonts?.families)
+	const groups = useStore(store().themesStore, s => s.groups)
+	const families = useStore(store().themesStore, s => s.selected.fonts?.families)
 
 	return useMemo(() => {
 		const names = new Set<string>()
@@ -32,7 +30,7 @@ export function useFontFamilies() {
 
 		const byRole = new Map<FontRole | undefined, FontFamilyEntry[]>()
 		for (const family of [...names].sort()) {
-			const role = fontRoleOf(family)
+			const role = store().fontRoleOf(family)
 			const source = families?.[family]
 			const entry: FontFamilyEntry = { family }
 
@@ -56,9 +54,9 @@ export function useFontFamilies() {
 
 /** Builds option sections for {@link family}, starting with Discord defaults followed by provider packs. */
 export function useFontFamilySections(family: string) {
-	const providers = useStore(themesStore, s => s.providers)
-	const groups = useStore(themesStore, s => s.groups)
-	const source = useStore(themesStore, s => s.selected.fonts?.families[family])
+	const providers = useStore(store().themesStore, s => s.providers)
+	const groups = useStore(store().themesStore, s => s.groups)
+	const source = useStore(store().themesStore, s => s.selected.fonts?.families[family])
 
 	return useMemo(() => {
 		const list: Section[] = [
@@ -74,7 +72,7 @@ export function useFontFamilySections(family: string) {
 						id: 'discord',
 						family,
 						selected: !source,
-						select: () => selectFontFamily(family, null),
+						select: () => store().selectFontFamily(family, null),
 					},
 				],
 			},
@@ -98,7 +96,7 @@ export function useFontFamilySections(family: string) {
 							source?.plugin === plugin &&
 							source.group === groupId &&
 							source.pack === id,
-						select: () => selectFontFamily(family, plugin, groupId, id),
+						select: () => store().selectFontFamily(family, plugin, groupId, id),
 					}))
 				if (!options.length) continue
 

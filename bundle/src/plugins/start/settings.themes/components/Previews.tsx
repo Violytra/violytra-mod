@@ -8,15 +8,7 @@ import type { ThemeBase } from '@violytra/themes-api/types'
 import type { ReactNode } from 'react'
 import type { OptionEntry } from '../utils/kinds'
 
-const {
-	store: {
-		fontRoleOf,
-		previewColorsOf,
-		previewEmojiOf,
-		previewFontFamilyOf,
-		previewIconsOf,
-	},
-} = themesInternal
+const store = () => themesInternal.store
 
 const { Text, Stack, createStyles } = Design
 
@@ -160,7 +152,7 @@ export function ColorSwatches({
 	const themeContext = useThemeContext()
 	const colors = useMemo(() => {
 		try {
-			return previewColorsOf(
+			return store().previewColorsOf(
 				plugin,
 				group,
 				id,
@@ -196,21 +188,21 @@ const MonoFontFamilies = ['ggmono-Normal', 'SourceCodePro-Normal']
  */
 function FontPreview({ option }: { option: OptionEntry }) {
 	const { plugin, group, id, role, family } = option
-	const mono = (family ? fontRoleOf(family) : role) === 'mono'
+	const mono = (family ? store().fontRoleOf(family) : role) === 'mono'
 	const families = useMemo(() => {
 		try {
 			if (family)
-				return { body: previewFontFamilyOf(plugin!, group, id, [family]) }
+				return { body: store().previewFontFamilyOf(plugin!, group, id, [family]) }
 			if (mono)
 				return {
-					body: previewFontFamilyOf(plugin!, group, id, MonoFontFamilies),
+					body: store().previewFontFamilyOf(plugin!, group, id, MonoFontFamilies),
 				}
 
 			return {
-				body: previewFontFamilyOf(plugin!, group, id),
+				body: store().previewFontFamilyOf(plugin!, group, id),
 				// Fall back to Discord bold if pack omits bold variant
 				bold:
-					previewFontFamilyOf(plugin!, group, id, BoldFontFamilies) ??
+					store().previewFontFamilyOf(plugin!, group, id, BoldFontFamilies) ??
 					BoldFontFamilies[0],
 			}
 		} catch {
@@ -246,7 +238,7 @@ function IconPreview({ option }: { option: OptionEntry }) {
 	const previewStyles = usePreviewStyles()
 	const icons = useMemo(() => {
 		try {
-			return previewIconsOf(plugin!, group, id, PreviewIconCount)
+			return store().previewIconsOf(plugin!, group, id, PreviewIconCount)
 		} catch {
 			// Pack unavailable
 		}
@@ -284,7 +276,7 @@ export function EmojiPreview({
 
 	useEffect(() => {
 		let current = true
-		previewEmojiOf(plugin, group, id, SampleEmoji.slice(0, count)).then(
+		store().previewEmojiOf(plugin, group, id, SampleEmoji.slice(0, count)).then(
 			result => current && setPaths(result),
 			() => {},
 		)

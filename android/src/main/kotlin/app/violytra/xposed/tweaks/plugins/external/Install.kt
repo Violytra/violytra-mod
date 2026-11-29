@@ -50,7 +50,9 @@ internal sealed class InstallResult {
     class Updated(val manifest: ExternalManifest, val version: Version) : InstallResult()
 }
 
-/** Staged sideload installs, keyed by single-use token. At most one at a time. */
+private val pendingInstallsLock = Any()
+
+/** Staged sideload installs, keyed by single-use token. */
 private val pendingInstalls = mutableMapOf<String, StagedPlugin>()
 
 /**
@@ -78,8 +80,11 @@ internal fun promptInstallPlugin(
             after {
                 if (args[0] as Int != PICK_ZIP_REQUEST_CODE) return@after
 
-                val callback = pendingPick ?: return@after
-                pendingPick = null
+                val callback = synchronized(pendingInstallsLock) {
+                    val cb = pendingPick ?: return@after
+                    pendingPick = null
+                    cb
+                }
 
                 val uri = (args[2] as? Intent)?.data
                 if (args[1] as Int != Activity.RESULT_OK || uri == null) return@after
@@ -89,7 +94,7 @@ internal fun promptInstallPlugin(
         }
     }
 
-    pendingPick = { activity, uri ->
+    val pickCallback: (Activity, android.net.Uri) -> Unit = { activity, uri ->
         pluginJobScope.launch(Dispatchers.IO) {
             val paths = pluginPaths(host.appInfo.dataDir)
 
@@ -111,7 +116,7 @@ internal fun promptInstallPlugin(
                     throw e
                 }
 
-                pendingInstalls[token] = staged
+                synchronized(pendingInstallsLock) { pendingInstalls[token] = staged }
                 InstallPrompt(token, staged.manifest, replaces = installedVersion(staged.manifest.id))
             }.onFailure { pluginLog.e("Failed to stage plugin from $uri", it) }
 
@@ -119,14 +124,30 @@ internal fun promptInstallPlugin(
         }
     }
 
-    host.withAppActivity { activity ->
-        activity.startActivityForResult(
-            Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/zip"
-            },
-            PICK_ZIP_REQUEST_CODE,
-        )
+    val launched = synchronized(pendingInstallsLock) {
+        if (pendingPick != null) false else {
+            pendingPick = pickCallback
+            true
+        }
+    }
+    if (!launched) {
+        onReady(Result.failure(PluginSystemError(PluginErrorCodes.NOT_ALLOWED, "Another plugin install prompt is already pending")))
+        return
+    }
+
+    try {
+        host.withAppActivity { activity ->
+            activity.startActivityForResult(
+                Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                    addCategory(Intent.CATEGORY_OPENABLE)
+                    type = "application/zip"
+                },
+                PICK_ZIP_REQUEST_CODE,
+            )
+        }
+    } catch (e: Throwable) {
+        synchronized(pendingInstallsLock) { pendingPick = null }
+        onReady(Result.failure(e))
     }
 }
 
@@ -144,7 +165,7 @@ internal fun confirmPluginInstall(
     isUpdate: (String) -> Boolean,
 ): InstallResult? {
     val paths = pluginPaths(dataDir)
-    val staged = pendingInstalls.remove(token)
+    val staged = synchronized(pendingInstallsLock) { pendingInstalls.remove(token) }
     if (staged == null || !accepted) {
         staged?.let { discardStagedPlugin(paths, it) }
         return null
@@ -165,9 +186,13 @@ internal fun confirmPluginInstall(
 }
 
 private fun discardPendingInstalls(dataDir: String) {
+    val staged = synchronized(pendingInstallsLock) {
+        val copy = pendingInstalls.values.toList()
+        pendingInstalls.clear()
+        copy
+    }
     val paths = pluginPaths(dataDir)
-    for (staged in pendingInstalls.values) discardStagedPlugin(paths, staged)
-    pendingInstalls.clear()
+    for (item in staged) discardStagedPlugin(paths, item)
 }
 
 /**
@@ -213,7 +238,7 @@ internal fun promptInstallFromUrl(
                 throw e
             }
 
-            pendingInstalls[token] = staged
+            synchronized(pendingInstallsLock) { pendingInstalls[token] = staged }
             InstallPrompt(token, staged.manifest, replaces = installedVersion(staged.manifest.id))
         }.onFailure { pluginLog.e("Failed to stage plugin from $url", it) }
 

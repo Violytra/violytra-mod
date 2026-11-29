@@ -8,18 +8,7 @@ import type {
 } from '@Violytra/themes-api/store'
 import type { FontRole, ThemesState } from '@Violytra/themes-api/types'
 
-const {
-	store: {
-		themesStore,
-		fontRoleOf,
-		fontRoleSelectionOf,
-		selectEmojiPack,
-		selectFontPack,
-		selectFontRole,
-		selectIconPack,
-		selectTheme,
-	},
-} = themesInternal
+const store = () => themesInternal.store
 
 /** Options shown by a group before "See all". */
 const GROUP_PREVIEW_SIZE = 3
@@ -43,8 +32,8 @@ export const Kinds: Record<EntryKind, Kind> = {
 		selection: 'colors',
 		empty: 'Install a theme plugin to get color themes.',
 		live: true,
-		reset: () => selectTheme(null),
-		select: selectTheme,
+		reset: () => store().selectTheme(null),
+		select: store().selectTheme,
 	},
 	fontPacks: {
 		tab: 'Fonts',
@@ -52,8 +41,8 @@ export const Kinds: Record<EntryKind, Kind> = {
 		selection: 'fonts',
 		empty:
 			'Install a theme plugin to get font packs. Fonts apply after a reload.',
-		reset: () => selectFontPack(null),
-		select: selectFontPack,
+		reset: () => store().selectFontPack(null),
+		select: store().selectFontPack,
 	},
 	iconPacks: {
 		tab: 'Icons',
@@ -61,8 +50,8 @@ export const Kinds: Record<EntryKind, Kind> = {
 		selection: 'icons',
 		empty: 'Install a theme plugin to get icon packs.',
 		live: true,
-		reset: () => selectIconPack(null),
-		select: selectIconPack,
+		reset: () => store().selectIconPack(null),
+		select: store().selectIconPack,
 	},
 	emojiPacks: {
 		tab: 'Emojis',
@@ -70,8 +59,8 @@ export const Kinds: Record<EntryKind, Kind> = {
 		selection: 'emoji',
 		empty:
 			'Install a theme plugin to get emoji packs. Emoji apply after a reload.',
-		reset: () => selectEmojiPack(null),
-		select: selectEmojiPack,
+		reset: () => store().selectEmojiPack(null),
+		select: store().selectEmojiPack,
 	},
 }
 
@@ -141,7 +130,7 @@ function pickedOf(
 	role?: FontRole,
 ): Picked {
 	if (kind === 'fontPacks') {
-		const picked = fontRoleSelectionOf(selected.fonts, role)
+		const picked = store().fontRoleSelectionOf(selected.fonts, role)
 		if (!picked || picked === 'custom') return picked
 		return { plugin: picked.plugin, group: picked.group, id: picked.pack }
 	}
@@ -165,7 +154,7 @@ function isPicked(picked: Picked, plugin: string, groupId: string, id: string) {
 }
 
 function useSelected() {
-	return useStore(themesStore, s => s.selected)
+	return useStore(store().themesStore, s => s.selected)
 }
 
 export interface ActiveOption {
@@ -186,8 +175,8 @@ export interface ActiveOption {
  */
 export function useActiveOption(kind: EntryKind): ActiveOption {
 	const selected = useSelected()
-	const providers = useStore(themesStore, s => s.providers)
-	const groups = useStore(themesStore, s => s.groups)
+	const providers = useStore(store().themesStore, s => s.providers)
+	const groups = useStore(store().themesStore, s => s.groups)
 
 	return useMemo(() => {
 		let picked = pickedOf(kind, selected)
@@ -231,7 +220,7 @@ function pickedNameOf(
 /** Resolves display names of active sources for each font role: pack name, "Discord", or "Custom". */
 export function useFontRolePickNames() {
 	const selected = useSelected()
-	const groups = useStore(themesStore, s => s.groups)
+	const groups = useStore(store().themesStore, s => s.groups)
 
 	return useMemo(
 		() =>
@@ -251,7 +240,7 @@ export function useFontRolePickNames() {
 
 /** Checks whether any theme kind uses a non-default selection. */
 export function useAnySelected() {
-	return useStore(themesStore, s =>
+	return useStore(store().themesStore, s =>
 		Object.values(Kinds).some(({ selection }) => s.selected[selection]),
 	)
 }
@@ -267,8 +256,8 @@ export function resetAll() {
  */
 export function useKindSections(kind: EntryKind, role?: FontRole) {
 	const selected = useSelected()
-	const providers = useStore(themesStore, s => s.providers)
-	const groups = useStore(themesStore, s => s.groups)
+	const providers = useStore(store().themesStore, s => s.providers)
+	const groups = useStore(store().themesStore, s => s.groups)
 
 	return useMemo(() => {
 		const picked = pickedOf(kind, selected, role)
@@ -317,7 +306,7 @@ export function useGroupEntries(
 	role?: FontRole,
 ) {
 	const selected = useSelected()
-	const group = useStore(themesStore, s => s.groups[plugin]?.[groupId])
+	const group = useStore(store().themesStore, s => s.groups[plugin]?.[groupId])
 
 	return useMemo(
 		() =>
@@ -351,7 +340,7 @@ function discordOptionOf(
 		id: 'discord',
 		role,
 		selected: picked === null,
-		select: role ? () => selectFontRole(role, null) : Kinds[kind].reset,
+		select: role ? () => store().selectFontRole(role, null) : Kinds[kind].reset,
 	}
 }
 
@@ -370,7 +359,7 @@ function optionsOf(
 	if (role)
 		entries = entries.filter(([, pack]) =>
 			Object.keys((pack as RegisteredGroup['fontPacks'][string]).families).some(
-				family => fontRoleOf(family) === role,
+				family => store().fontRoleOf(family) === role,
 			),
 		)
 
@@ -384,7 +373,7 @@ function optionsOf(
 		role,
 		selected: isPicked(picked, plugin, groupId, id),
 		select: role
-			? () => selectFontRole(role, plugin, groupId, id)
+			? () => store().selectFontRole(role, plugin, groupId, id)
 			: () => select(plugin, groupId, id),
 	}))
 }

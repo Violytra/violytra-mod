@@ -7,9 +7,7 @@ import PluginInfoButton from '../components/PluginInfoButton'
 import { FontRoleLabels, Kinds, useGroupEntries } from '../utils/kinds'
 import type { GroupRouteParams } from '../types'
 
-const {
-	store: { themesStore },
-} = themesInternal
+const store = () => themesInternal.store
 
 interface Props {
 	navigation: { setOptions(options: object): void }
@@ -23,8 +21,8 @@ export default function ViolytraThemesGroupSettingScreen({
 		params: { kind, plugin, group: groupId, role },
 	},
 }: Props) {
-	const provider = useStore(themesStore, s => s.providers[plugin])
-	const group = useStore(themesStore, s => s.groups[plugin]?.[groupId])
+	const provider = useStore(store().themesStore, s => s.providers[plugin])
+	const group = useStore(store().themesStore, s => s.groups[plugin]?.[groupId])
 	const options = useGroupEntries(kind, plugin, groupId, role)
 	const sections = useMemo(
 		() => [
